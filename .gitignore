@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+contracts/out/
+contracts/cache/
+web/.next/
+web/out/
+
+# Environment
+.env
+.env.*
+*.env
+**/.env
+**/.env.*
+!.env.example
+.env.local
+web/.env.local
+contracts/.env
+
+# Foundry cache
+contracts/cache_forge/
+
+# QDay starter kit reference (not part of this repo)
+_qday-starter-kit/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Broadcast artifacts (may contain private info)
+contracts/broadcast/
