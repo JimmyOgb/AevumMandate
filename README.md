@@ -122,10 +122,10 @@ console.log("Unlocked Intelligence:", data);
 ## 🧪 How to Test the App (Step-by-Step for Judges)
 
 ### Option A: Test Live on Vercel (Fastest — Under 2 Minutes)
-> **Live Production URL:** [https://web-zeta-hazel-55.vercel.app](https://web-zeta-hazel-55.vercel.app)
+> **Live Production URL:** [https://aevumguard.vercel.app](https://aevumguard.vercel.app)
 
 1. **Network Setup & Wallet Onboarding:**
-   - Open the live Vercel app at **[https://web-zeta-hazel-55.vercel.app](https://web-zeta-hazel-55.vercel.app)**.
+   - Open the live Vercel app at **[https://aevumguard.vercel.app](https://aevumguard.vercel.app)**.
    - Click **"Switch / Add Aevum (44005)"** in the top navigation bar to automatically configure your wallet for QDay Aevum Testnet.
    - If you need testnet gas or tokens, grab native `tQDAY` and official `tUSD8` from the official [QDay Testnet Faucet](https://fi.qday.info/en/dapps/faucet).
    - Click **"Connect Wallet"** to link your owner/operator account.
@@ -160,15 +160,15 @@ You can test the live endpoints directly via HTTP:
 
 ```bash
 # 1. Test HTTP 402 Payment Required Challenge
-curl -i https://web-zeta-hazel-55.vercel.app/api/x402/market-brief
+curl -i https://aevumguard.vercel.app/api/x402/market-brief
 # Returns: HTTP/2 402 with base64 'payment-required' header containing scheme, payee, and requestHash
 
 # 2. Query Live Vault Telemetry & Audit Logs
-curl -s https://web-zeta-hazel-55.vercel.app/api/vault/status | jq .
+curl -s https://aevumguard.vercel.app/api/vault/status | jq .
 # Returns: Live Aevum block heights, vault tUSD8 liquidity, active session policy, and paginated on-chain event logs
 
 # 3. Trigger Autonomous Agent Execution (Act 1)
-curl -s -X POST https://web-zeta-hazel-55.vercel.app/api/agent/run \
+curl -s -X POST https://aevumguard.vercel.app/api/agent/run \
   -H "Content-Type: application/json" \
   -d '{"mode":"normal"}' | jq .
 ```
