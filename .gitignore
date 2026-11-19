@@ -34,3 +34,8 @@ Thumbs.db
 
 # Broadcast artifacts (may contain private info)
 contracts/broadcast/
+
+# Video production temporary artifacts
+demo/raw_video/
+demo/intermediate/
+

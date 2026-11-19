@@ -26,6 +26,20 @@ AevumGuard introduces a smart contract firewall (`AevumGuardVault.sol`) coupled 
 
 ---
 
+## 🎥 Hackathon Demo Video (2m 45s)
+
+Watch the end-to-end live demonstration of AevumGuard executed against the live QDay Aevum Testnet (`44005`):
+- **Video File:** [`demo/aevumguard_demo_final.mp4`](demo/aevumguard_demo_final.mp4) (1080p @ 30fps, exactly 165 seconds, Nigerian male voiceover, ducked tech soundtrack, burned-in subtitles).
+- **Features Demonstrated Live (Zero Mocks):**
+  1. **Beat 1 (0:00 – 0:27):** The AI Agent Treasury Vulnerability — prompt injection attacks, infinite retry loops, and rogue drains.
+  2. **Beat 2 (0:28 – 0:48):** Architecture & Live Aevum Testnet (`44005`) Dashboard overview.
+  3. **Beat 3 (0:49 – 1:22):** Act 1 — Autonomous x402 payment settlement (`0.50 tUSD8`), explorer verification, and two-stage finality (`SEEN` → `FINAL`).
+  4. **Beat 4 (1:23 – 1:49):** Act 2 — Over-cap escalation (`5.00 tUSD8`) and human-in-the-loop governance approval.
+  5. **Beat 5 (1:50 – 2:27):** Act 3 — Real-time defense against prompt injection / unverified payee attack (`UnverifiedPayee` on-chain revert) + 1-click Emergency Kill Switch.
+  6. **Beat 6 (2:28 – 2:45):** Summary & Open-Source Agent SDK.
+
+---
+
 ## 🏗️ Architecture Flow
 
 ```mermaid

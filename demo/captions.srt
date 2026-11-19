@@ -1,0 +1,55 @@
+1
+00:00:00,500 --> 00:00:07,500
+In the emerging agentic economy, autonomous AI agents need to pay for compute, data, and API services on demand.
+
+2
+00:00:07,600 --> 00:00:15,000
+The HTTP 402 Payment Required protocol is the future of machine-to-machine micropayments.
+
+3
+00:00:15,100 --> 00:00:26,500
+Enterprises cannot hand an AI agent unrestricted private keys—one prompt injection can drain your treasury in seconds.
+
+4
+00:00:27,500 --> 00:00:37,500
+Meet AevumGuard: the on-chain spending firewall built natively for QDay Aevum Testnet (Chain ID 44005).
+
+5
+00:00:37,600 --> 00:00:47,500
+Confirmation of Payee registry, ephemeral scoped session keys, rolling 24-hour spending caps, and human-in-the-loop escalation.
+
+6
+00:00:48,000 --> 00:00:58,000
+Act 1: Autonomous Micro-Payment. Agent requests market intelligence from MarketBrief for 0.50 tUSD8.
+
+7
+00:00:58,100 --> 00:01:10,000
+AevumGuard intercepts the 402 challenge, verifies the merchant on-chain, and executes a legacy transaction.
+
+8
+00:01:10,100 --> 00:01:21,500
+Real-time two-stage finality: from Payment Seen to Payment Final, unlocking data autonomously.
+
+9
+00:01:22,000 --> 00:01:34,000
+Act 2: Over-Cap Escalation. Agent requests deep security audit for 5.00 tUSD8, exceeding the 1.00 tUSD8 limit.
+
+10
+00:01:34,100 --> 00:01:47,500
+The vault routes the request into the on-chain escalation queue for 1-click governance approval.
+
+11
+00:01:48,000 --> 00:02:00,000
+Act 3: Live Prompt-Injection Defense. Adversarial prompt attempts to divert 50 tUSD8 to an attacker address.
+
+12
+00:02:00,100 --> 00:02:15,000
+AevumGuard catches the call on-chain—reverting immediately with custom error UnverifiedPayee.
+
+13
+00:02:15,100 --> 00:02:29,500
+The attack is blocked, logged in the audit trail, and the session key can be revoked with the emergency kill switch.
+
+14
+00:02:30,000 --> 00:02:45,000
+AevumGuard: Production-ready on QDay Aevum Testnet. Try it live at aevumguard.vercel.app.
