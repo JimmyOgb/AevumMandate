@@ -37,13 +37,22 @@ export function EscalationsAndAudit({
 }: EscalationsAndAuditProps) {
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [unlockedReports, setUnlockedReports] = useState<Record<string, unknown>>({});
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{
+    type: "info" | "success" | "error";
+    message: string;
+  } | null>(null);
 
   // Approve & Unlock flow
   const handleApprove = async (esc: EscalationItem) => {
-    if (!account) return alert("Please connect your wallet first.");
+    if (!account) {
+      setBanner({
+        type: "info",
+        message: "Connect your Owner wallet in the top bar to approve or reject escalated requests.",
+      });
+      return;
+    }
     setActionLoadingId(esc.id);
-    setStatusMessage(null);
+    setBanner(null);
 
     try {
       // 1. Submit on-chain approval transaction (legacy type 0)
@@ -53,7 +62,10 @@ export function EscalationsAndAudit({
         escalationId: BigInt(esc.id),
       });
 
-      setStatusMessage(`Approval tx submitted (${approvalTxHash.slice(0, 10)}...). Unlocking resource...`);
+      setBanner({
+        type: "info",
+        message: `Approval tx submitted (${approvalTxHash.slice(0, 10)}...). Unlocking resource...`,
+      });
 
       // 2. Claim unlocked x402 resource via complete-escalation endpoint
       const res = await fetch("/api/agent/complete-escalation", {
@@ -75,10 +87,16 @@ export function EscalationsAndAudit({
         [esc.id]: data.report,
       }));
 
-      setStatusMessage(`Escalation #${esc.id} approved & resource unlocked successfully!`);
+      setBanner({
+        type: "success",
+        message: `Escalation #${esc.id} approved & resource unlocked successfully!`,
+      });
       onRefresh();
     } catch (err: unknown) {
-      alert(`Approval failed: ${err instanceof Error ? err.message : String(err)}`);
+      setBanner({
+        type: "error",
+        message: `Approval failed: ${err instanceof Error ? err.message : String(err)}`,
+      });
     } finally {
       setActionLoadingId(null);
     }
@@ -86,18 +104,31 @@ export function EscalationsAndAudit({
 
   // Reject flow
   const handleReject = async (escalationId: string) => {
-    if (!account) return alert("Please connect your wallet first.");
+    if (!account) {
+      setBanner({
+        type: "info",
+        message: "Connect your Owner wallet in the top bar to approve or reject escalated requests.",
+      });
+      return;
+    }
     setActionLoadingId(escalationId);
+    setBanner(null);
     try {
       await rejectEscalation({
         account,
         vaultAddress,
         escalationId: BigInt(escalationId),
       });
-      alert(`Escalation #${escalationId} rejected.`);
+      setBanner({
+        type: "success",
+        message: `Escalation #${escalationId} rejected.`,
+      });
       onRefresh();
     } catch (err: unknown) {
-      alert(`Rejection failed: ${err instanceof Error ? err.message : String(err)}`);
+      setBanner({
+        type: "error",
+        message: `Rejection failed: ${err instanceof Error ? err.message : String(err)}`,
+      });
     } finally {
       setActionLoadingId(null);
     }
@@ -122,9 +153,26 @@ export function EscalationsAndAudit({
             </span>
           </div>
 
-          {statusMessage && (
-            <div className="p-3 bg-emerald-950/60 border border-emerald-800/80 rounded-xl text-xs text-emerald-300 mb-3 font-mono">
-              {statusMessage}
+          {banner && (
+            <div
+              role="status"
+              className={`flex items-start justify-between gap-3 p-3 rounded-xl border text-xs mb-3 ${
+                banner.type === "success"
+                  ? "bg-emerald-950/60 border-emerald-800/80 text-emerald-300"
+                  : banner.type === "error"
+                  ? "bg-rose-950/60 border-rose-800/80 text-rose-300"
+                  : "bg-amber-950/60 border-amber-700/70 text-amber-200"
+              }`}
+            >
+              <span className="font-mono leading-relaxed">{banner.message}</span>
+              <button
+                type="button"
+                onClick={() => setBanner(null)}
+                aria-label="Dismiss status banner"
+                className="shrink-0 text-current/70 hover:text-current font-bold px-1"
+              >
+                ✕
+              </button>
             </div>
           )}
 

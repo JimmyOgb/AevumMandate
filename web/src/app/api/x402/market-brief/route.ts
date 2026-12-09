@@ -5,12 +5,12 @@ import { handleX402Payment } from "@/lib/x402Server";
 /**
  * GET /api/x402/market-brief
  * Micro-paid AI market intelligence endpoint
- * Price: 0.50 tUSD8 (500,000 base units)
+ * Price: 0.10 tUSD8 (100,000 base units)
  */
 export async function GET(req: NextRequest) {
   const result = await handleX402Payment(req, {
     endpoint: "/api/x402/market-brief",
-    amount: 500_000n, // 0.50 tUSD8
+    amount: 100_000n, // 0.10 tUSD8
     payeeName: "MarketBrief Intelligence",
     payeeDomain: "marketbrief.aevum.io",
   });

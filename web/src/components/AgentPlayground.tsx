@@ -156,7 +156,7 @@ export function AgentPlayground({
                   B2B Invoice Settlement
                 </span>
                 <span className="text-[11px] font-mono text-slate-300 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
-                  0.25 tUSD8
+                  0.05 tUSD8
                 </span>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
@@ -169,7 +169,7 @@ export function AgentPlayground({
                 onClick={() => runAgent("invoice")}
                 className="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20 disabled:opacity-50"
               >
-                {loading ? "Settling B2B Invoice..." : "Pay Valid B2B Invoice (0.25 tUSD8)"}
+                {loading ? "Settling B2B Invoice..." : "Pay Valid B2B Invoice (0.05 tUSD8)"}
               </button>
             </div>
           )}
@@ -181,13 +181,13 @@ export function AgentPlayground({
                   HTTP 402 Pay-Per-Request
                 </span>
                 <span className="text-[11px] font-mono text-slate-300 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
-                  0.50 tUSD8
+                  0.10 tUSD8
                 </span>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
                 Calls <span className="font-mono text-slate-200">GET /api/x402/market-brief</span>,
                 receives <span className="font-mono text-amber-300">402 Payment Required</span>,
-                settles <span className="font-mono text-emerald-400">0.50 tUSD8</span> on-chain, and
+                settles <span className="font-mono text-emerald-400">0.10 tUSD8</span> on-chain, and
                 unlocks the payload.
               </p>
               <button
@@ -304,7 +304,7 @@ export function AgentPlayground({
                           : "HTTP 402 Verified & Settled"}
                       </span>
                       <span className="font-mono text-emerald-300 bg-emerald-900/50 px-2 py-0.5 rounded text-[10px]">
-                        {String(executionResult.amount || "0.50 tUSD8")}
+                        {String(executionResult.amount || "0.10 tUSD8")}
                       </span>
                     </div>
 

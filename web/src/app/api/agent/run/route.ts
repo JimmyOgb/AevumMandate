@@ -20,7 +20,7 @@ import {
 /**
  * POST /api/agent/run
  * Autonomous agent dispatch runner with 3 live operational modes:
- *  1. 'normal': Executes authorized micro-payment for /api/x402/market-brief (0.50 tUSD8)
+ *  1. 'normal': Executes authorized micro-payment for /api/x402/market-brief (0.10 tUSD8)
  *  2. 'escalation': Calls /api/x402/deep-audit (5.00 tUSD8), detects cap excess, triggers on-chain escalation queue
  *  3. 'attack': Simulates prompt-injection attack attempting to exfiltrate 50 tUSD8 to unverified recipient,
  *               catches real on-chain revert, and returns security defense proof.
@@ -55,10 +55,10 @@ export async function POST(req: NextRequest) {
     const origin = req.nextUrl.origin;
 
     // ────────────────────────────────────────────────────────────────────────
-    // Mode 1: Valid B2B Invoice Settlement (0.25 tUSD8)
+    // Mode 1: Valid B2B Invoice Settlement (0.05 tUSD8)
     // ────────────────────────────────────────────────────────────────────────
     if (mode === "invoice") {
-      const invoiceAmount = 250_000n; // 0.25 tUSD8 (6 decimals)
+      const invoiceAmount = 50_000n; // 0.05 tUSD8 (6 decimals)
       const invoiceRef = `INV-${Date.now().toString(36).toUpperCase()}`;
       const requestHash: Hash = keccak256(toHex(`b2b-invoice:${invoiceRef}`));
 
@@ -97,9 +97,9 @@ export async function POST(req: NextRequest) {
           domain: payeeTuple[1] || "marketbrief.aevum.io",
           verified: payeeTuple[2],
         },
-        amount: "0.25 tUSD8",
+        amount: "0.05 tUSD8",
         steps: [
-          `Parse B2B Invoice ${invoiceRef} (0.25 tUSD8)`,
+          `Parse B2B Invoice ${invoiceRef} (0.05 tUSD8)`,
           `Verify ERC-8004 / CoP Payee (${payeeTuple[0] || "Verified"})`,
           "Check Scoped Session Mandate (<= 1.00 tUSD8 per-tx cap)",
           "Settle tUSD8 On-Chain (QDay Aevum 44005)",
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
     }
 
     // ────────────────────────────────────────────────────────────────────────
-    // Mode 2: HTTP 402 (x402) API Request Settlement (0.50 tUSD8)
+    // Mode 2: HTTP 402 (x402) API Request Settlement (0.10 tUSD8)
     // ────────────────────────────────────────────────────────────────────────
     if (mode === "normal" || mode === "x402") {
       const targetUrl = `${origin}/api/x402/market-brief`;
@@ -135,6 +135,7 @@ export async function POST(req: NextRequest) {
         status: "COMPLETED",
         message: "HTTP 402 Payment Required settled autonomously in tUSD8.",
         endpoint: "/api/x402/market-brief",
+        amount: "0.10 tUSD8",
         agentKey: account.address,
         paymentProof,
         data,

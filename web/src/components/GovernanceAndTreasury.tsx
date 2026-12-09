@@ -35,6 +35,12 @@ export function GovernanceAndTreasury({
   remainingDailyAllowanceUSD8,
   onRefresh,
 }: GovernanceAndTreasuryProps) {
+  // Inline dismissible status banner
+  const [banner, setBanner] = useState<{
+    type: "info" | "success" | "error";
+    message: string;
+  } | null>(null);
+
   // Deposit form state
   const [depositAmount, setDepositAmount] = useState("50");
   const [depositStep, setDepositStep] = useState<"IDLE" | "APPROVING" | "DEPOSITING">("IDLE");
@@ -68,7 +74,14 @@ export function GovernanceAndTreasury({
 
   // Deposit handler (approve + deposit)
   const handleDeposit = async () => {
-    if (!account) return alert("Please connect your wallet first.");
+    if (!account) {
+      setBanner({
+        type: "info",
+        message: "Connect your Owner wallet in the top bar to execute treasury or governance actions.",
+      });
+      return;
+    }
+    setBanner(null);
     setDepositError(null);
     try {
       const amountBigInt = BigInt(Math.floor(parseFloat(depositAmount) * 1e6));
@@ -80,7 +93,10 @@ export function GovernanceAndTreasury({
       await depositVault({ account, vaultAddress, amount: amountBigInt });
 
       setDepositStep("IDLE");
-      alert(`Successfully deposited ${depositAmount} tUSD8 into AevumMandate Vault!`);
+      setBanner({
+        type: "success",
+        message: `Successfully deposited ${depositAmount} tUSD8 into AevumMandate Vault!`,
+      });
       onRefresh();
     } catch (err: unknown) {
       setDepositError(err instanceof Error ? err.message : String(err));
@@ -91,7 +107,14 @@ export function GovernanceAndTreasury({
   // Payee registration handler
   const handleSetPayee = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!account) return alert("Please connect your wallet first.");
+    if (!account) {
+      setBanner({
+        type: "info",
+        message: "Connect your Owner wallet in the top bar to execute treasury or governance actions.",
+      });
+      return;
+    }
+    setBanner(null);
     setPayeeLoading(true);
     setPayeeStatus(null);
     try {
@@ -115,7 +138,14 @@ export function GovernanceAndTreasury({
   // Create session handler
   const handleCreateSession = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!account) return alert("Please connect your wallet first.");
+    if (!account) {
+      setBanner({
+        type: "info",
+        message: "Connect your Owner wallet in the top bar to execute treasury or governance actions.",
+      });
+      return;
+    }
+    setBanner(null);
     setSessionLoading(true);
     setSessionStatus(null);
     try {
@@ -148,12 +178,22 @@ export function GovernanceAndTreasury({
 
   // Kill Switch handler
   const handleKillSwitch = async () => {
-    if (!account) return alert("Please connect your wallet first.");
-    if (!session?.agentKey) return alert("No active session key found.");
+    if (!account) {
+      setBanner({
+        type: "info",
+        message: "Connect your Owner wallet in the top bar to execute treasury or governance actions.",
+      });
+      return;
+    }
+    if (!session?.agentKey) {
+      setBanner({ type: "error", message: "No active session key found." });
+      return;
+    }
     if (!confirm(`EMERGENCY KILL SWITCH: Are you sure you want to permanently revoke session key ${session.agentKey}?`)) {
       return;
     }
 
+    setBanner(null);
     setKillSwitchLoading(true);
     try {
       await revokeSession({
@@ -161,10 +201,16 @@ export function GovernanceAndTreasury({
         vaultAddress,
         agentKey: session.agentKey as Address,
       });
-      alert(`Kill Switch engaged! Agent session ${session.agentKey} has been revoked on-chain.`);
+      setBanner({
+        type: "success",
+        message: `Kill Switch engaged! Agent session ${session.agentKey} has been revoked on-chain.`,
+      });
       onRefresh();
     } catch (err: unknown) {
-      alert(`Kill switch failed: ${err instanceof Error ? err.message : String(err)}`);
+      setBanner({
+        type: "error",
+        message: `Kill switch failed: ${err instanceof Error ? err.message : String(err)}`,
+      });
     } finally {
       setKillSwitchLoading(false);
     }
@@ -175,7 +221,30 @@ export function GovernanceAndTreasury({
   const pctUsed = Math.min(100, Math.round((spentNum / (limitNum || 1)) * 100));
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="space-y-4">
+      {banner && (
+        <div
+          role="status"
+          className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
+            banner.type === "success"
+              ? "bg-emerald-950/60 border-emerald-700/70 text-emerald-200"
+              : banner.type === "error"
+              ? "bg-rose-950/60 border-rose-700/70 text-rose-200"
+              : "bg-amber-950/60 border-amber-700/70 text-amber-200"
+          }`}
+        >
+          <span className="font-medium leading-relaxed">{banner.message}</span>
+          <button
+            type="button"
+            onClick={() => setBanner(null)}
+            aria-label="Dismiss status banner"
+            className="shrink-0 text-current/70 hover:text-current font-bold px-1"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* Left: Scoped Session Policy & Spend Meter */}
       {/* ─────────────────────────────────────────────────────────────────── */}
@@ -450,6 +519,7 @@ export function GovernanceAndTreasury({
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

@@ -18,8 +18,8 @@
 
 1. **Inspect Live Telemetry (`/`):** Open [`/`](https://aevummandate.vercel.app/) to view real-time `AevumSmartVault` `tUSD8` balance, remaining 24h agent allowance, and latest on-chain event receipt pulled directly from `https://rpc-test.qday.info`.
 2. **Run Wallet-Free Agent Triggers (`/app`):** Open [`/app`](https://aevummandate.vercel.app/app) and click:
-   - **`Pay Valid B2B Invoice (0.25 tUSD8)`** — verifies ERC-8004/CoP payee status and settles `0.25 tUSD8` on-chain via the pre-funded backend session key.
-   - **`Pay HTTP 402 (x402) API Request`** — calls `/api/x402/market-brief`, intercepts `402 Payment Required`, settles `0.50 tUSD8` on-chain, and unlocks the response.
+   - **`Pay Valid B2B Invoice (0.05 tUSD8)`** — verifies ERC-8004/CoP payee status and settles `0.05 tUSD8` on-chain via the pre-funded backend session key.
+   - **`Pay HTTP 402 (x402) API Request`** — calls `/api/x402/market-brief`, intercepts `402 Payment Required`, settles `0.10 tUSD8` on-chain, and unlocks the response.
    - **`Simulate Prompt-Injection Attack`** — attempts to exfiltrate `500.00 tUSD8` to an unverified address (`0x6666...6666`), catches the live Solidity revert, and displays the decoded plain-language block (`UNVERIFIED_PAYEE` / `EXCEEDS_PER_TX_LIMIT`).
 3. **Verify RPC & Contract Logs (`/proof`):** Open [`/proof`](https://aevummandate.vercel.app/proof) to confirm live RPC block height, `/api/status` health, deployed contract links, and paginated on-chain vault events.
 
@@ -72,12 +72,12 @@ curl -s https://aevummandate.vercel.app/api/status | jq .
 # 2. Fetch live vault telemetry, session policy & paginated logs
 curl -s https://aevummandate.vercel.app/api/vault/status | jq .
 
-# 3. Execute wallet-free B2B invoice settlement (0.25 tUSD8)
+# 3. Execute wallet-free B2B invoice settlement (0.05 tUSD8)
 curl -s -X POST https://aevummandate.vercel.app/api/agent/run \
   -H "Content-Type: application/json" \
   -d '{"mode":"invoice"}' | jq .
 
-# 4. Execute wallet-free HTTP 402 (x402) API settlement (0.50 tUSD8)
+# 4. Execute wallet-free HTTP 402 (x402) API settlement (0.10 tUSD8)
 curl -s -X POST https://aevummandate.vercel.app/api/agent/run \
   -H "Content-Type: application/json" \
   -d '{"mode":"x402"}' | jq .
