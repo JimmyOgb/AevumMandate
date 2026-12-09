@@ -10,16 +10,20 @@ import {
   parseAbiItem,
 } from "viem";
 import { AevumGuardVaultAbi } from "./abi";
+import deployments from "@/config/deployments.json";
+
+export const RPC_URL = process.env.NEXT_PUBLIC_AEVUM_RPC_URL || deployments.rpcUrl;
+export const EXPLORER_URL = process.env.NEXT_PUBLIC_AEVUM_EXPLORER_URL || deployments.explorerUrl;
 
 export const aevumTestnet = defineChain({
-  id: 44005,
-  name: "QDay Aevum Testnet",
-  nativeCurrency: { name: "Test QDAY", symbol: "tQDAY", decimals: 18 },
+  id: deployments.chainId,
+  name: deployments.network,
+  nativeCurrency: { name: "Test QDAY", symbol: "tQDAY", decimals: deployments.decimals.tQDAY },
   rpcUrls: {
-    default: { http: ["https://rpc-test.qday.info"] },
+    default: { http: [RPC_URL] },
   },
   blockExplorers: {
-    default: { name: "Aevum Explorer", url: "https://explorer-test.qday.info" },
+    default: { name: "Aevum Explorer", url: EXPLORER_URL },
   },
   contracts: {
     multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" },
@@ -27,18 +31,23 @@ export const aevumTestnet = defineChain({
   testnet: true,
 });
 
-export const TUSD8_ADDRESS: Address = "0x456569838f1d43009A91ebA4263147Afd7233483";
-export const TUSD8_DECIMALS = 6;
+export const TUSD8_ADDRESS: Address = (
+  process.env.NEXT_PUBLIC_TUSD8_ADDRESS || deployments.contracts.tUSD8
+) as Address;
+export const TUSD8_DECIMALS = deployments.decimals.tUSD8;
 
 export const AEVUM_GUARD_VAULT_ADDRESS: Address = (
   process.env.AEVUM_GUARD_VAULT_ADDRESS ||
   process.env.NEXT_PUBLIC_AEVUM_GUARD_VAULT_ADDRESS ||
-  "0x0000000000000000000000000000000000000000"
+  deployments.contracts.AevumSmartVault
 ) as Address;
+
+export const IDENTITY_REGISTRY_ADDRESS: Address = deployments.contracts.IdentityRegistry as Address;
+export const DEMO_VERIFIED_PAYEE: Address = deployments.verifiedPayees.MarketBrief as Address;
 
 export const publicClient = createPublicClient({
   chain: aevumTestnet,
-  transport: http("https://rpc-test.qday.info", {
+  transport: http(RPC_URL, {
     retryCount: 3,
     retryDelay: 1000,
   }),
@@ -130,52 +139,71 @@ export async function getVaultAuditLogs(
   const finalizedNumber = finalizedBlock?.number ?? 0n;
   const CHUNK_SIZE = 999n;
 
-  // Default scan window: last 5,000 blocks or fromBlockParam
+  // Default scan window: last 10,000 blocks or fromBlockParam
   const targetFrom = fromBlockParam !== undefined
     ? fromBlockParam
-    : (currentBlock > 5000n ? currentBlock - 5000n : 0n);
+    : (currentBlock > 10000n ? currentBlock - 10000n : 0n);
 
   const seenKeys = new Set<string>();
   const logs: VaultAuditLog[] = [];
 
+  const ranges: Array<{ from: bigint; to: bigint }> = [];
   for (let from = targetFrom; from <= currentBlock; from += CHUNK_SIZE + 1n) {
     const to = from + CHUNK_SIZE > currentBlock ? currentBlock : from + CHUNK_SIZE;
-
-    const chunkPromises = auditEventItems.map(async (eventAbi) => {
-      try {
-        const rawLogs = await publicClient.getLogs({
-          address: vaultAddress,
-          event: eventAbi,
-          fromBlock: from,
-          toBlock: to,
-        });
-
-        for (const log of rawLogs) {
-          const key = `${log.transactionHash}:${log.logIndex}`;
-          if (!seenKeys.has(key)) {
-            seenKeys.add(key);
-            const blockNum = log.blockNumber ?? 0n;
-            logs.push({
-              id: key,
-              eventName: (eventAbi as { name: string }).name,
-              txHash: log.transactionHash as Hash,
-              blockNumber: blockNum,
-              finality: blockNum <= finalizedNumber ? "FINAL" : "SEEN",
-              args: (log.args as Record<string, unknown>) || {},
-            });
-          }
-        }
-      } catch (err) {
-        console.warn(`[aevum] getLogs chunk [${from} - ${to}] failed for event:`, err);
-      }
-    });
-
-    await Promise.all(chunkPromises);
+    ranges.push({ from, to });
   }
+
+  await Promise.all(
+    ranges.map(async ({ from, to }) => {
+      await Promise.all(
+        auditEventItems.map(async (eventAbi) => {
+          try {
+            const rawLogs = await publicClient.getLogs({
+              address: vaultAddress,
+              event: eventAbi,
+              fromBlock: from,
+              toBlock: to,
+            });
+
+            for (const log of rawLogs) {
+              const key = `${log.transactionHash}:${log.logIndex}`;
+              if (!seenKeys.has(key)) {
+                seenKeys.add(key);
+                const blockNum = log.blockNumber ?? 0n;
+                logs.push({
+                  id: key,
+                  eventName: (eventAbi as { name: string }).name,
+                  txHash: log.transactionHash as Hash,
+                  blockNumber: blockNum,
+                  finality: blockNum <= finalizedNumber ? "FINAL" : "SEEN",
+                  args: (log.args as Record<string, unknown>) || {},
+                });
+              }
+            }
+          } catch (err) {
+            console.warn(`[aevum] getLogs chunk [${from} - ${to}] failed for event:`, err);
+          }
+        })
+      );
+    })
+  );
 
   // Sort descending by blockNumber
   logs.sort((a, b) => Number(b.blockNumber - a.blockNumber));
   return logs;
+}
+
+/**
+ * Strip raw hex revert payloads / calldata from fallback error strings
+ * so no raw hex revert errors ever appear in the UI.
+ */
+function sanitizeRevertMessage(msg: string): string {
+  return msg
+    .replace(/reverted with custom error\s*'0x[0-9a-fA-F]+'/gi, "reverted due to an on-chain policy check")
+    .replace(/data:\s*"?0x[0-9a-fA-F]{8,}"?/gi, "")
+    .replace(/0x[0-9a-fA-F]{64,}/g, "[encoded-data]")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -192,6 +220,20 @@ export function decodeVaultError(err: unknown): {
       code: "UNKNOWN",
       title: "Unknown Error",
       message: "An unknown error occurred during execution.",
+    };
+  }
+
+  // Handle user wallet rejection cleanly
+  const rawStr = err instanceof Error ? err.message : String(err);
+  if (
+    rawStr.includes("User rejected") ||
+    rawStr.includes("User denied") ||
+    rawStr.includes("ACTION_REJECTED")
+  ) {
+    return {
+      code: "USER_REJECTED",
+      title: "Transaction Cancelled",
+      message: "Transaction signature was cancelled in your browser wallet.",
     };
   }
 
@@ -228,6 +270,8 @@ export function decodeVaultError(err: unknown): {
       "InsufficientVaultBalance",
       "EscalationNotPending",
       "EscalationNotFound",
+      "InvalidExpiry",
+      "InvalidLimit",
       "ZeroAmount",
       "ZeroAddress",
     ]) {
@@ -239,7 +283,7 @@ export function decodeVaultError(err: unknown): {
     return {
       code: "CONTRACT_REVERT",
       title: "Transaction Reverted",
-      message: revertError?.shortMessage || err.shortMessage || err.message,
+      message: sanitizeRevertMessage(revertError?.shortMessage || err.shortMessage || err.message),
     };
   }
 
@@ -253,6 +297,12 @@ export function decodeVaultError(err: unknown): {
     "SessionNotFound",
     "RequestAlreadyProcessed",
     "InsufficientVaultBalance",
+    "EscalationNotPending",
+    "EscalationNotFound",
+    "InvalidExpiry",
+    "InvalidLimit",
+    "ZeroAmount",
+    "ZeroAddress",
   ]) {
     if (strErr.includes(errorName)) {
       return formatDecodedError(errorName, []);
@@ -262,7 +312,7 @@ export function decodeVaultError(err: unknown): {
   return {
     code: "EXECUTION_ERROR",
     title: "Execution Error",
-    message: err instanceof Error ? err.message : strErr,
+    message: sanitizeRevertMessage(err instanceof Error ? err.message : strErr),
   };
 }
 
@@ -328,6 +378,42 @@ function formatDecodedError(errorName: string, args: readonly unknown[]): {
         title: "Treasury Deficit",
         message: `Payment rejected: Vault holds ${formatTokens(args[0])} tUSD8, but payment requires ${formatTokens(args[1])} tUSD8.`,
         details: { balance: args[0], required: args[1] },
+      };
+    case "EscalationNotPending":
+      return {
+        code: "ESCALATION_NOT_PENDING",
+        title: "Escalation Already Resolved",
+        message: "This escalation ticket has already been approved or rejected.",
+      };
+    case "EscalationNotFound":
+      return {
+        code: "ESCALATION_NOT_FOUND",
+        title: "Escalation Not Found",
+        message: "The requested escalation ticket does not exist on-chain.",
+      };
+    case "InvalidExpiry":
+      return {
+        code: "INVALID_EXPIRY",
+        title: "Invalid Session Expiry",
+        message: "Session expiration timestamp must be in the future.",
+      };
+    case "InvalidLimit":
+      return {
+        code: "INVALID_LIMIT",
+        title: "Invalid Spending Limit",
+        message: "Per-transaction limit cannot exceed the daily rolling limit.",
+      };
+    case "ZeroAmount":
+      return {
+        code: "ZERO_AMOUNT",
+        title: "Invalid Zero Amount",
+        message: "Transaction amount must be greater than zero.",
+      };
+    case "ZeroAddress":
+      return {
+        code: "ZERO_ADDRESS",
+        title: "Invalid Zero Address",
+        message: "Address cannot be the zero address (0x0000...0000).",
       };
     default:
       return {

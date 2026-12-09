@@ -10,10 +10,20 @@ import {
   revokeSession,
 } from "@/lib/wallet";
 
+interface SessionInfo {
+  agentKey: string;
+  maxPerTx: string;
+  dailyLimit: string;
+  spentInWindow: string;
+  expiresAt: string;
+  active: boolean;
+  revoked: boolean;
+}
+
 interface GovernanceAndTreasuryProps {
   account: Address | null;
   vaultAddress: Address;
-  session: any;
+  session?: SessionInfo | null;
   remainingDailyAllowanceUSD8: string;
   onRefresh: () => void;
 }
@@ -40,8 +50,10 @@ export function GovernanceAndTreasury({
 
   // Session form state
   const [newAgentKey, setNewAgentKey] = useState("");
-  const [newMaxPerTx, setNewMaxPerTx] = useState("0.50");
+  const [newMaxPerTx, setNewMaxPerTx] = useState("1.00");
   const [newDailyLimit, setNewDailyLimit] = useState("10.00");
+  const [durationDays, setDurationDays] = useState("7");
+  const [erc8004Enabled, setErc8004Enabled] = useState(true);
   const [sessionLoading, setSessionLoading] = useState(false);
   const [killSwitchLoading, setKillSwitchLoading] = useState(false);
   const [sessionStatus, setSessionStatus] = useState<string | null>(null);
@@ -68,10 +80,10 @@ export function GovernanceAndTreasury({
       await depositVault({ account, vaultAddress, amount: amountBigInt });
 
       setDepositStep("IDLE");
-      alert(`Successfully deposited ${depositAmount} tUSD8 into AevumGuardVault!`);
+      alert(`Successfully deposited ${depositAmount} tUSD8 into AevumMandate Vault!`);
       onRefresh();
-    } catch (err: any) {
-      setDepositError(err.message || String(err));
+    } catch (err: unknown) {
+      setDepositError(err instanceof Error ? err.message : String(err));
       setDepositStep("IDLE");
     }
   };
@@ -93,8 +105,8 @@ export function GovernanceAndTreasury({
       });
       setPayeeStatus(`Payee ${payeeName} (${payeeAddr.slice(0, 8)}...) updated successfully on-chain!`);
       onRefresh();
-    } catch (err: any) {
-      setPayeeStatus(`Error: ${err.message || String(err)}`);
+    } catch (err: unknown) {
+      setPayeeStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setPayeeLoading(false);
     }
@@ -109,7 +121,11 @@ export function GovernanceAndTreasury({
     try {
       const maxPerTxBigInt = BigInt(Math.floor(parseFloat(newMaxPerTx) * 1e6));
       const dailyLimitBigInt = BigInt(Math.floor(parseFloat(newDailyLimit) * 1e6));
-      const expiresAt = BigInt(Math.floor(Date.now() / 1000) + 7 * 86400); // 7 days
+      const days = Math.max(1, parseInt(durationDays || "7", 10));
+      const expiresAt = BigInt(Math.floor(Date.now() / 1000) + days * 86400);
+      const agentIdBytes32 = erc8004Enabled
+        ? ("0x4552433830303400000000000000000000000000000000000000000000000001" as `0x${string}`)
+        : ("0x0000000000000000000000000000000000000000000000000000000000000000" as `0x${string}`);
 
       await createSession({
         account,
@@ -118,13 +134,13 @@ export function GovernanceAndTreasury({
         maxPerTx: maxPerTxBigInt,
         dailyLimit: dailyLimitBigInt,
         expiresAt,
-        agentId: "0x0000000000000000000000000000000000000000000000000000000000000000",
+        agentId: agentIdBytes32,
       });
 
       setSessionStatus(`Session for ${newAgentKey.slice(0, 8)}... created successfully on-chain!`);
       onRefresh();
-    } catch (err: any) {
-      setSessionStatus(`Error: ${err.message || String(err)}`);
+    } catch (err: unknown) {
+      setSessionStatus(`Error: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSessionLoading(false);
     }
@@ -147,8 +163,8 @@ export function GovernanceAndTreasury({
       });
       alert(`Kill Switch engaged! Agent session ${session.agentKey} has been revoked on-chain.`);
       onRefresh();
-    } catch (err: any) {
-      alert(`Kill switch failed: ${err.message || String(err)}`);
+    } catch (err: unknown) {
+      alert(`Kill switch failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setKillSwitchLoading(false);
     }
@@ -244,7 +260,7 @@ export function GovernanceAndTreasury({
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
                         </svg>
-                        <span>EMERGENCY KILL SWITCH: Revoke Agent Session</span>
+                        <span>Emergency Revoke Session</span>
                       </>
                     )}
                   </button>
@@ -272,7 +288,7 @@ export function GovernanceAndTreasury({
                 required
               />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input
                 type="number"
                 step="0.01"
@@ -291,7 +307,25 @@ export function GovernanceAndTreasury({
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-emerald-500"
                 required
               />
+              <select
+                value={durationDays}
+                onChange={(e) => setDurationDays(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-emerald-500"
+              >
+                <option value="1">1 Day</option>
+                <option value="7">7 Days</option>
+                <option value="30">30 Days</option>
+              </select>
             </div>
+            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={erc8004Enabled}
+                onChange={(e) => setErc8004Enabled(e.target.checked)}
+                className="rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-emerald-500"
+              />
+              <span>Enforce ERC-8004 Confirmation of Payee &amp; Agent ID Tag</span>
+            </label>
             <button
               type="submit"
               disabled={sessionLoading}
@@ -330,7 +364,7 @@ export function GovernanceAndTreasury({
 
           {/* Active CoP Badge */}
           <div className="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-xs mb-4">
-            <div className="flex items-center justify-between mb-1">
+            <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
               <span className="font-bold text-emerald-400 flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 VERIFIED PAYEE: MarketBrief Intelligence
@@ -391,13 +425,13 @@ export function GovernanceAndTreasury({
             </svg>
             Deposit tUSD8 Treasury Buffer
           </h3>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="number"
               value={depositAmount}
               onChange={(e) => setDepositAmount(e.target.value)}
               placeholder="Amount in tUSD8"
-              className="flex-1 bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500"
+              className="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500"
             />
             <button
               onClick={handleDeposit}

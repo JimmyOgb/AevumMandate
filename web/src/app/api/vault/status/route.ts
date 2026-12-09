@@ -4,6 +4,8 @@ import { privateKeyToAccount } from "viem/accounts";
 import {
   publicClient,
   AEVUM_GUARD_VAULT_ADDRESS,
+  IDENTITY_REGISTRY_ADDRESS,
+  DEMO_VERIFIED_PAYEE,
   TUSD8_ADDRESS,
   getVaultAuditLogs,
 } from "@/lib/aevum";
@@ -59,7 +61,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Live contract queries
-    const [balanceRaw, ownerAddress, escalationCountRaw] = await Promise.all([
+    const [balanceRaw, ownerAddress, escalationCountRaw, payeeTuple] = await Promise.all([
       publicClient.readContract({
         address: TUSD8_ADDRESS,
         abi: erc20Abi,
@@ -78,6 +80,13 @@ export async function GET(req: NextRequest) {
         abi: AevumGuardVaultAbi,
         functionName: "escalationCount",
       }).catch(() => 0n),
+
+      publicClient.readContract({
+        address: requestedVault,
+        abi: AevumGuardVaultAbi,
+        functionName: "verifiedPayees",
+        args: [DEMO_VERIFIED_PAYEE],
+      }).catch(() => null) as Promise<readonly [string, string, boolean] | null>,
     ]);
 
     // Agent session query
@@ -173,7 +182,17 @@ export async function GET(req: NextRequest) {
     const payload = {
       network: "QDay Aevum Testnet (Chain ID 44005)",
       vaultAddress: requestedVault,
+      identityRegistryAddress: IDENTITY_REGISTRY_ADDRESS,
+      tusd8Address: TUSD8_ADDRESS,
       owner: ownerAddress,
+      verifiedPayee: payeeTuple
+        ? {
+            address: DEMO_VERIFIED_PAYEE,
+            name: payeeTuple[0],
+            domain: payeeTuple[1],
+            active: payeeTuple[2],
+          }
+        : null,
       tusd8Balance: {
         raw: balanceRaw.toString(),
         formatted: (Number(balanceRaw) / 1e6).toFixed(2),

@@ -4,11 +4,27 @@ import React, { useState } from "react";
 import type { Address } from "viem";
 import { approveEscalation, rejectEscalation } from "@/lib/wallet";
 
+interface EscalationItem {
+  id: string;
+  to: string;
+  amountUSD8: string;
+  requestHash: string;
+  createdAt: string;
+}
+
+interface AuditLogItem {
+  id: string;
+  eventName: string;
+  txHash: string;
+  blockNumber: string | number | bigint;
+  finality: string;
+}
+
 interface EscalationsAndAuditProps {
   account: Address | null;
   vaultAddress: Address;
-  pendingEscalations: any[];
-  recentAuditLogs: any[];
+  pendingEscalations: EscalationItem[];
+  recentAuditLogs: AuditLogItem[];
   onRefresh: () => void;
 }
 
@@ -20,11 +36,11 @@ export function EscalationsAndAudit({
   onRefresh,
 }: EscalationsAndAuditProps) {
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
-  const [unlockedReports, setUnlockedReports] = useState<Record<string, any>>({});
+  const [unlockedReports, setUnlockedReports] = useState<Record<string, unknown>>({});
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   // Approve & Unlock flow
-  const handleApprove = async (esc: any) => {
+  const handleApprove = async (esc: EscalationItem) => {
     if (!account) return alert("Please connect your wallet first.");
     setActionLoadingId(esc.id);
     setStatusMessage(null);
@@ -61,8 +77,8 @@ export function EscalationsAndAudit({
 
       setStatusMessage(`Escalation #${esc.id} approved & resource unlocked successfully!`);
       onRefresh();
-    } catch (err: any) {
-      alert(`Approval failed: ${err.message || String(err)}`);
+    } catch (err: unknown) {
+      alert(`Approval failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setActionLoadingId(null);
     }
@@ -80,8 +96,8 @@ export function EscalationsAndAudit({
       });
       alert(`Escalation #${escalationId} rejected.`);
       onRefresh();
-    } catch (err: any) {
-      alert(`Rejection failed: ${err.message || String(err)}`);
+    } catch (err: unknown) {
+      alert(`Rejection failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setActionLoadingId(null);
     }
@@ -129,7 +145,7 @@ export function EscalationsAndAudit({
                   </div>
 
                   <div className="space-y-1 font-mono text-[11px] text-slate-400">
-                    <div>
+                    <div className="break-all">
                       <strong>Payee:</strong> <span className="text-slate-300">{esc.to}</span>
                     </div>
                     <div className="truncate">
@@ -159,7 +175,7 @@ export function EscalationsAndAudit({
                   </div>
 
                   {/* Inline Unlocked Report Card */}
-                  {unlockedReports[esc.id] && (
+                  {Boolean(unlockedReports[esc.id]) && (
                     <div className="mt-3 p-3 bg-emerald-950/40 border border-emerald-500/40 rounded-lg">
                       <span className="text-[11px] font-bold text-emerald-400 block mb-1">
                         Unlocked DeepAudit Security Report:
@@ -277,9 +293,9 @@ export function EscalationsAndAudit({
           )}
         </div>
 
-        <div className="pt-3 border-t border-slate-800/60 text-[11px] text-slate-500 flex justify-between">
+        <div className="pt-3 border-t border-slate-800/60 text-[11px] text-slate-500 flex flex-wrap justify-between gap-2">
           <span>Pagination: Max 999 blocks / RPC call</span>
-          <span>Target Contract: AevumGuardVault</span>
+          <span>Target Contract: AevumMandate Vault</span>
         </div>
       </div>
     </div>

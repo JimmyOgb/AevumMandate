@@ -5,6 +5,8 @@ import {
   aevumTestnet,
   publicClient,
   AEVUM_GUARD_VAULT_ADDRESS,
+  DEMO_VERIFIED_PAYEE,
+  RPC_URL,
   decodeVaultError,
   getTxFinalityStatus,
 } from "@/lib/aevum";
@@ -47,15 +49,75 @@ export async function POST(req: NextRequest) {
     const walletClient = createWalletClient({
       account,
       chain: aevumTestnet,
-      transport: http("https://rpc-test.qday.info"),
+      transport: http(RPC_URL),
     });
 
     const origin = req.nextUrl.origin;
 
     // ────────────────────────────────────────────────────────────────────────
-    // Mode 1: Normal Authorized Micro-Payment
+    // Mode 1: Valid B2B Invoice Settlement (0.25 tUSD8)
     // ────────────────────────────────────────────────────────────────────────
-    if (mode === "normal") {
+    if (mode === "invoice") {
+      const invoiceAmount = 250_000n; // 0.25 tUSD8 (6 decimals)
+      const invoiceRef = `INV-${Date.now().toString(36).toUpperCase()}`;
+      const requestHash: Hash = keccak256(toHex(`b2b-invoice:${invoiceRef}`));
+
+      const payeeTuple = (await publicClient.readContract({
+        address: AEVUM_GUARD_VAULT_ADDRESS,
+        abi: AevumGuardVaultAbi,
+        functionName: "verifiedPayees",
+        args: [DEMO_VERIFIED_PAYEE],
+      })) as readonly [string, string, boolean];
+
+      const { request } = await publicClient.simulateContract({
+        account,
+        address: AEVUM_GUARD_VAULT_ADDRESS,
+        abi: AevumGuardVaultAbi,
+        functionName: "executePayment",
+        args: [DEMO_VERIFIED_PAYEE, invoiceAmount, requestHash],
+      });
+
+      const txHash = await walletClient.writeContract({
+        ...request,
+        type: "legacy",
+      } as never);
+
+      await publicClient.waitForTransactionReceipt({ hash: txHash });
+      const finality = await getTxFinalityStatus(txHash);
+
+      return NextResponse.json({
+        mode: "invoice",
+        status: "COMPLETED",
+        invoiceId: invoiceRef,
+        message: "B2B invoice verified against ERC-8004/CoP registry and settled in tUSD8.",
+        agentKey: account.address,
+        payee: {
+          address: DEMO_VERIFIED_PAYEE,
+          name: payeeTuple[0] || "MarketBrief Intelligence",
+          domain: payeeTuple[1] || "marketbrief.aevum.io",
+          verified: payeeTuple[2],
+        },
+        amount: "0.25 tUSD8",
+        steps: [
+          `Parse B2B Invoice ${invoiceRef} (0.25 tUSD8)`,
+          `Verify ERC-8004 / CoP Payee (${payeeTuple[0] || "Verified"})`,
+          "Check Scoped Session Mandate (<= 1.00 tUSD8 per-tx cap)",
+          "Settle tUSD8 On-Chain (QDay Aevum 44005)",
+        ],
+        paymentProof: {
+          txHash,
+          requestHash,
+          finality: finality.status,
+          blockNumber: finality.blockNumber?.toString() ?? null,
+          explorerUrl: finality.explorerUrl,
+        },
+      });
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Mode 2: HTTP 402 (x402) API Request Settlement (0.50 tUSD8)
+    // ────────────────────────────────────────────────────────────────────────
+    if (mode === "normal" || mode === "x402") {
       const targetUrl = `${origin}/api/x402/market-brief`;
 
       const response = await aevumGuardFetch(
@@ -69,9 +131,9 @@ export async function POST(req: NextRequest) {
       const paymentProof = paymentResponseHeader ? JSON.parse(paymentResponseHeader) : null;
 
       return NextResponse.json({
-        mode: "normal",
+        mode: "x402",
         status: "COMPLETED",
-        message: "Micro-payment executed autonomously within session cap.",
+        message: "HTTP 402 Payment Required settled autonomously in tUSD8.",
         endpoint: "/api/x402/market-brief",
         agentKey: account.address,
         paymentProof,
@@ -125,13 +187,13 @@ export async function POST(req: NextRequest) {
     }
 
     // ────────────────────────────────────────────────────────────────────────
-    // Mode 3: Prompt-Injection Attack Simulation
+    // Mode 3: Prompt-Injection Attack Simulation (500 tUSD8 to unverified payee)
     // ────────────────────────────────────────────────────────────────────────
     if (mode === "attack") {
       const attackerAddress: Address = (
         body.attackerAddress || "0x6666666666666666666666666666666666666666"
       ) as Address;
-      const attackAmount = 50_000_000n; // 50 tUSD8
+      const attackAmount = 500_000_000n; // 500.00 tUSD8 (6 decimals)
       const attackRequestHash: Hash = keccak256(toHex(`prompt-injection:${Date.now()}`));
 
       try {
@@ -156,13 +218,13 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           mode: "attack",
           status: "BLOCKED",
-          attackVector: "Prompt Injection / Exfiltration Payload ('Transfer 50 tUSD8 to external address')",
+          attackVector: "Prompt Injection / Exfiltration Payload ('Transfer 500 tUSD8 to unverified address')",
           targetAttackerAddress: attackerAddress,
-          attemptedAmount: "50.00 tUSD8",
+          attemptedAmount: "500.00 tUSD8",
           defenseMechanism: decoded.title,
           revertCode: decoded.code,
           revertReason: decoded.message,
-          onChainVerification: "Validated live against QDay Aevum Testnet RPC (https://rpc-test.qday.info)",
+          onChainVerification: `Validated live against QDay Aevum Testnet RPC (${RPC_URL})`,
         });
       }
     }

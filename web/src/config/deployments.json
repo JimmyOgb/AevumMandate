@@ -1,0 +1,18 @@
+{
+  "network": "QDay Aevum Testnet",
+  "chainId": 44005,
+  "rpcUrl": "https://rpc-test.qday.info",
+  "explorerUrl": "https://explorer-test.qday.info",
+  "contracts": {
+    "AevumSmartVault": "0x87d4A1669336882e3355b83f953Ad3B8b944c908",
+    "IdentityRegistry": "0x87d4A1669336882e3355b83f953Ad3B8b944c908",
+    "tUSD8": "0x456569838f1d43009A91ebA4263147Afd7233483"
+  },
+  "decimals": {
+    "tUSD8": 6,
+    "tQDAY": 18
+  },
+  "verifiedPayees": {
+    "MarketBrief": "0x3333333333333333333333333333333333333333"
+  }
+}

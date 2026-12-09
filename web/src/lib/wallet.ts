@@ -145,7 +145,7 @@ export async function approveTUSD8(params: {
       functionName: "approve",
       args: [params.spender, params.amount],
       type: "legacy",
-    } as any);
+    } as never);
 
     await publicClient.waitForTransactionReceipt({ hash });
     return hash;
@@ -171,7 +171,7 @@ export async function depositVault(params: {
       functionName: "deposit",
       args: [params.amount],
       type: "legacy",
-    } as any);
+    } as never);
 
     await publicClient.waitForTransactionReceipt({ hash });
     return hash;
@@ -197,7 +197,7 @@ export async function withdrawVault(params: {
       functionName: "withdraw",
       args: [params.amount],
       type: "legacy",
-    } as any);
+    } as never);
 
     await publicClient.waitForTransactionReceipt({ hash });
     return hash;
@@ -226,7 +226,7 @@ export async function setVerifiedPayee(params: {
       functionName: "setVerifiedPayee",
       args: [params.payee, params.name, params.domain, params.active],
       type: "legacy",
-    } as any);
+    } as never);
 
     await publicClient.waitForTransactionReceipt({ hash });
     return hash;
@@ -262,7 +262,7 @@ export async function createSession(params: {
         params.agentId,
       ],
       type: "legacy",
-    } as any);
+    } as never);
 
     await publicClient.waitForTransactionReceipt({ hash });
     return hash;
@@ -288,7 +288,7 @@ export async function revokeSession(params: {
       functionName: "revokeSession",
       args: [params.agentKey],
       type: "legacy",
-    } as any);
+    } as never);
 
     await publicClient.waitForTransactionReceipt({ hash });
     return hash;
@@ -314,7 +314,7 @@ export async function approveEscalation(params: {
       functionName: "approveEscalation",
       args: [params.escalationId],
       type: "legacy",
-    } as any);
+    } as never);
 
     await publicClient.waitForTransactionReceipt({ hash });
     return hash;
@@ -340,7 +340,7 @@ export async function rejectEscalation(params: {
       functionName: "rejectEscalation",
       args: [params.escalationId],
       type: "legacy",
-    } as any);
+    } as never);
 
     await publicClient.waitForTransactionReceipt({ hash });
     return hash;

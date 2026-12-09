@@ -5,7 +5,7 @@ services:
     build:
       context: ./web
       dockerfile: Dockerfile
-    container_name: aevumguard-web
+    container_name: aevummandate-web
     ports:
       - "3000:3000"
     environment:

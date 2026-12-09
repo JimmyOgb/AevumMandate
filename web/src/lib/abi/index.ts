@@ -23,6 +23,17 @@ export const AevumGuardVaultAbi = [
   },
   {
     type: "function",
+    name: "verifiedPayees",
+    inputs: [{ name: "payee", type: "address" }],
+    outputs: [
+      { name: "name", type: "string" },
+      { name: "domain", type: "string" },
+      { name: "active", type: "bool" },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
     name: "getSession",
     inputs: [{ name: "agentKey", type: "address" }],
     outputs: [

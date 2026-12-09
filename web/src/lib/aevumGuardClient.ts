@@ -101,7 +101,7 @@ export async function aevumGuardFetch(
     const txHash = await walletClient.writeContract({
       ...request,
       type: "legacy",
-    } as any);
+    } as never);
 
     await publicClient.waitForTransactionReceipt({ hash: txHash });
 
@@ -169,7 +169,7 @@ export async function requestVaultEscalation(params: {
   const txHash = await walletClient.writeContract({
     ...request,
     type: "legacy",
-  } as any);
+  } as never);
 
   const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
 
