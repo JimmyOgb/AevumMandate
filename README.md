@@ -154,8 +154,28 @@ docker compose up --build -d
 
 ---
 
-## Business Model, Mainnet Roadmap & Ecosystem Contribution
-- **B2B SaaS Treasury Controls:** Enterprise subscriptions for multi-agent mandate policies, vendor allowlists, and audit exports.
-- **Basis-Point Settlement Fee:** Protocol fee (`5–15 bps`) on verified B2B HTTP 402 settlements on QDay Mainnet.
-- **Phase 2 Hybrid Post-Quantum Signatures:** Upgrade session key verification to hybrid post-quantum + `secp256k1` signatures as QDay's native quantum-resistant primitives roll out.
-- **Ecosystem Contribution:** Reusable MIT-licensed `AevumGuardVault.sol`, Shanghai-safe `viem` legacy tx helpers, and `decodeVaultError` / `aevumGuardFetch` SDK for QDay builders.
+## What's Next: Path to Production, Monetization & QDay Mainnet
+
+AevumMandate is built around a **zero-incentive B2B pain point**: a single prompt-injection drain or runaway x402 loop can wipe an AI agent's operating budget. Teams running autonomous payments generally pay for hard treasury guardrails without needing token incentives—the same reason organizations pay for transaction firewalls and policy engines like Blowfish, Blockaid, or Fireblocks.
+
+### Why Teams Pay & Stay
+
+| Dimension | Assessment | Rationale |
+| :--- | :--- | :--- |
+| **Zero-Incentive Demand** | B2B-native | Protecting live operating budgets from prompt-injection exfiltration and runaway spend solves an immediate financial risk. |
+| **Defensible Wedge** | Beyond session keys | Basic spend caps and revocable keys are quickly becoming table stakes. AevumMandate's wedge is combining **prompt-injection defense + human-in-the-loop escalation + on-chain ERC-8004 / x402 verification** into a corporate spend-control layer for AI agents. |
+| **Organic Retention** | High once integrated | Once an agent team wires the TypeScript SDK and vault policies into its production x402 payment loop, switching costs are high even in quiet markets. |
+
+### Monetization Model
+
+Individual developers experimenting on testnet stay on a free tier. Revenue targets AI agent startups, automated ops/trading teams, and API marketplaces across three tiers:
+
+- **Usage-Based x402 Metering:** A small flat fee or basis-point cut (e.g., 0.05%–0.15% per policy-verified settlement) on production stablecoin volume.
+- **SDK & Policy SaaS Tier:** Free for single-agent spend caps; paid monthly plans (typically $49–$299/mo for dev infrastructure) for multi-agent fleets, human-in-the-loop escalation workflows, audit logs, and custom policy rules.
+- **Enterprise Treasury Compliance:** Custom pricing for organizations requiring managed ERC-8004 payee allowlisting, role-based approvals, and verifiable on-chain audit trails for finance and legal sign-off.
+
+### Immediate Post-Hackathon Roadmap & Ecosystem Contribution
+
+1. **Design-Partner Pilots (3–5 Active Agent Teams):** Onboard 3–5 builder teams running real API and compute budgets to integrate the `aevumGuardFetch` TypeScript SDK and validate policy ergonomics ahead of QDay Mainnet launch.
+2. **QDay Mainnet Production Launch:** Deploy `AevumGuardVault` to QDay Mainnet with external ERC-8004 registry integration, hosted x402 facilitator support, and Phase 2 hybrid post-quantum signature migration.
+3. **Cross-EVM SDK Onboarding Funnel:** Package the MIT-licensed TypeScript SDK (`aevumGuardFetch`), vault ABI, and `decodeVaultError` utilities as a reusable EVM spend-control layer so teams operating on other EVM chains can adopt the same policy interface and route high-frequency agentic settlements onto QDay Mainnet's low-cost, post-quantum rail.

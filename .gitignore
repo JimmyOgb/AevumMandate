@@ -37,5 +37,14 @@ contracts/broadcast/
 
 # Video production temporary artifacts
 demo/raw_video/
+demo/raw_video_v2/
+demo/raw_video_proof/
+demo/audio_v2/
 demo/intermediate/
+demo/part1_pitch_video.mp4
+demo/part1_pitch.mp4
+demo/part2_raw.mp4
+demo/part2_proof.mp4
+demo/part2_video_merged.mp4
+demo/part2_walkthrough.mp4
 
